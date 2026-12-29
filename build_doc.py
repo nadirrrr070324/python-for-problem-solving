@@ -85,14 +85,46 @@ def centered(doc, text, size=14, bold=False, underline=False, color=None):
     return p
 
 
+def make_banner():
+    """Recreate the MRTC header banner on a WHITE background (front page)."""
+    from PIL import Image, ImageDraw, ImageFont
+    path = os.path.join(SHOTS, "mrtc_banner.png")
+    img = Image.new("RGB", (1800, 430), "white")
+    d = ImageDraw.Draw(img)
+    def font(name, size):
+        try:
+            return ImageFont.truetype("C:/Windows/Fonts/" + name, size)
+        except Exception:
+            return ImageFont.load_default()
+    purple = (112, 48, 154)
+    lines = [
+        ("MALLA REDDY TECHNICAL CAMPUS", font("arialbd.ttf", 58), purple, 28),
+        ("A Constituent Unit of MALLA REDDY VISHWAVIDYAPEETH", font("arialbd.ttf", 36), "black", 108),
+        ("(Deemed to be University)", font("ariali.ttf", 36), "black", 158),
+        ("Approved by UGC & AICTE New Delhi", font("arialbd.ttf", 34), "black", 208),
+        ("Maisammaguda, Medchal (Dist), Hyderabad - 500100, Telangana", font("arialbd.ttf", 32), "black", 256),
+    ]
+    for text, fnt, color, y in lines:
+        w = d.textlength(text, font=fnt)
+        d.text(((1800 - w) / 2, y), text, font=fnt, fill=color)
+    dept = "Department of Computer Science & Engineering"
+    fnt = font("arialbi.ttf", 42)
+    w = d.textlength(dept, font=fnt)
+    x = (1800 - w) / 2
+    d.text((x, 330), dept, font=fnt, fill="black")
+    d.line([(x, 385), (x + w, 385)], fill="black", width=4)
+    d.line([(10, 415), (1790, 415)], fill="black", width=4)
+    img.save(path)
+    return path
+
+
 def add_cover(doc):
-    # Institution header (recreated as text; logos in the original template)
-    centered(doc, "MALLA REDDY TECHNICAL CAMPUS", size=18, bold=True, color=(0x70, 0x30, 0x9A))
-    centered(doc, "A Constituent Unit of MALLA REDDY VISHWAVIDYAPEETH", size=12, bold=True)
-    centered(doc, "(Deemed to be University)", size=12, bold=True)
-    centered(doc, "Approved by UGC & AICTE New Delhi", size=11)
-    centered(doc, "Maisammaguda, Medchal (Dist), Hyderabad - 500100, Telangana", size=11)
-    centered(doc, "Department of Computer Science & Engineering", size=14, bold=True, underline=True)
+    # FRONT PAGE: template from the MRTC lab format, on a WHITE page
+    banner = make_banner()
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(banner, width=Inches(6.8))
+    doc.add_paragraph("")
     doc.add_paragraph("")
 
     details = [
@@ -104,6 +136,8 @@ def add_cover(doc):
     ]
     for label, value in details:
         p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Inches(0.6)
+        p.paragraph_format.space_after = Pt(16)
         run = p.add_run(label + ": ")
         run.bold = True
         run.font.size = Pt(12)
@@ -111,12 +145,14 @@ def add_cover(doc):
         run2.font.size = Pt(12)
 
     p = doc.add_paragraph()
+    p.paragraph_format.left_indent = Inches(0.6)
+    p.paragraph_format.space_after = Pt(16)
     run = p.add_run("GITHUB LINK: ")
     run.bold = True
     run.font.size = Pt(12)
     add_hyperlink(p, REPO_URL, REPO_URL)
 
-    doc.add_paragraph("")
+    doc.add_page_break()
     title = doc.add_heading("Python for Problem Solving", level=0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     sub = doc.add_paragraph("9 basic Python programs - code and output screenshots")

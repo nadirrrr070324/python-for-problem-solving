@@ -86,7 +86,10 @@ def centered(doc, text, size=14, bold=False, underline=False, color=None):
 
 
 def make_banner():
-    """Recreate the MRTC header banner on a WHITE background (front page)."""
+    """Recreate the MRTC header banner on a WHITE background (front page).
+    Logos are the user's own mrtc_logos.jpg (from their FINAL.docx):
+    university logo on the left, MRTC seal on the right, centre text as
+    in the template screenshot."""
     from PIL import Image, ImageDraw, ImageFont
     path = os.path.join(SHOTS, "mrtc_banner.png")
     img = Image.new("RGB", (1800, 430), "white")
@@ -96,23 +99,34 @@ def make_banner():
             return ImageFont.truetype("C:/Windows/Fonts/" + name, size)
         except Exception:
             return ImageFont.load_default()
+    # logos: left university logo, right MRTC seal (same as template)
+    logos = Image.open(os.path.join(SHOTS, "mrtc_logos.jpg")).convert("RGB")
+    lw, lh = logos.size  # 274 x 160 combined strip
+    left = logos.crop((0, 0, 155, lh)).resize((335, 385))
+    right = logos.crop((148, 0, lw, lh)).resize((330, 385))
+    # white-out the tail of the left logo's caption bleeding into the seal crop
+    rd = ImageDraw.Draw(right)
+    rd.rectangle([0, 300, 28, 365], fill="white")
+    img.paste(left, (15, 15))
+    img.paste(right, (1800 - 345, 15))
     purple = (112, 48, 154)
+    cx0, cx1 = 370, 1430
     lines = [
-        ("MALLA REDDY TECHNICAL CAMPUS", font("arialbd.ttf", 58), purple, 28),
-        ("A Constituent Unit of MALLA REDDY VISHWAVIDYAPEETH", font("arialbd.ttf", 36), "black", 108),
-        ("(Deemed to be University)", font("ariali.ttf", 36), "black", 158),
-        ("Approved by UGC & AICTE New Delhi", font("arialbd.ttf", 34), "black", 208),
-        ("Maisammaguda, Medchal (Dist), Hyderabad - 500100, Telangana", font("arialbd.ttf", 32), "black", 256),
+        ("MALLA REDDY TECHNICAL CAMPUS", font("arialbd.ttf", 52), purple, 30),
+        ("A Constituent Unit of MALLA REDDY VISHWAVIDYAPEETH", font("arialbd.ttf", 30), "black", 105),
+        ("(Deemed to be University)", font("ariali.ttf", 32), "black", 150),
+        ("Approved by UGC & AICTE New Delhi", font("arialbd.ttf", 30), "black", 200),
+        ("Maisammaguda, Medchal (Dist), Hyderabad - 500100, Telangana", font("arialbd.ttf", 27), "black", 246),
     ]
     for text, fnt, color, y in lines:
         w = d.textlength(text, font=fnt)
-        d.text(((1800 - w) / 2, y), text, font=fnt, fill=color)
+        d.text((cx0 + (cx1 - cx0 - w) / 2, y), text, font=fnt, fill=color)
     dept = "Department of Computer Science & Engineering"
-    fnt = font("arialbi.ttf", 42)
+    fnt = font("arialbi.ttf", 38)
     w = d.textlength(dept, font=fnt)
-    x = (1800 - w) / 2
-    d.text((x, 330), dept, font=fnt, fill="black")
-    d.line([(x, 385), (x + w, 385)], fill="black", width=4)
+    x = cx0 + (cx1 - cx0 - w) / 2
+    d.text((x, 320), dept, font=fnt, fill="black")
+    d.line([(x, 372), (x + w, 372)], fill="black", width=4)
     d.line([(10, 415), (1790, 415)], fill="black", width=4)
     img.save(path)
     return path
@@ -127,28 +141,27 @@ def add_cover(doc):
     doc.add_paragraph("")
     doc.add_paragraph("")
 
+    # Field lines exactly as in the template; only the values are changed.
     details = [
-        ("NAME OF THE STUDENT", "NADIR HUSSAIN"),
-        ("ROLL NO", "25MVCSER0415"),
-        ("YEAR & SEMESTER", "II-II"),
-        ("SECTION", "F"),
-        ("SUBJECT NAME", "PYTHON FOR PROBLEM SOLVING LAB"),
+        ("NAME OF THE STUDENT: ", "NADIR HUSSAIN"),
+        ("ROLL NO: ", "25MVCSER0415"),
+        ("YEAR &SEMESTER: ", "II-II"),
+        ("SECTION: ", "F"),
+        ("SUBJECT NAME : ", "PYTHON FOR PROBLEM SOLVING LAB"),
     ]
     for label, value in details:
         p = doc.add_paragraph()
         p.paragraph_format.left_indent = Inches(0.6)
-        p.paragraph_format.space_after = Pt(16)
-        run = p.add_run(label + ": ")
-        run.bold = True
+        p.paragraph_format.space_after = Pt(20)
+        run = p.add_run(label)
         run.font.size = Pt(12)
         run2 = p.add_run(value)
         run2.font.size = Pt(12)
 
     p = doc.add_paragraph()
     p.paragraph_format.left_indent = Inches(0.6)
-    p.paragraph_format.space_after = Pt(16)
+    p.paragraph_format.space_after = Pt(20)
     run = p.add_run("GITHUB LINK: ")
-    run.bold = True
     run.font.size = Pt(12)
     add_hyperlink(p, REPO_URL, REPO_URL)
 
